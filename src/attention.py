@@ -67,7 +67,7 @@ class SelfAttention(nn.Module):
             PyTorch just fuses the last two contiguous axes [H, d_head] → [d_embed], 
             because they sit next to each other in memory.
         """
-        output = output.reshape(input_shape)
+        output = output.reshape(input_shape) # B, Seq_len, Dim --- text embedding 
         
         #transformation 
         output =  self.out_proj(output)
