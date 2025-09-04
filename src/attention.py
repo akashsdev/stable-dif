@@ -73,4 +73,54 @@ class SelfAttention(nn.Module):
         output =  self.out_proj(output)
         
         return output
+    
+    
+class CrossAttention(nn.Module):
+    
+    def __init__(self, n_head : int, d_embd: int, d_cross: int, in_proj_bias = True, out_proj_bias = True):
+        super().__init__()
         
+        self.q_proj = nn.Linear(d_embd, d_embd, bias= in_proj_bias)
+        self.k_proj = nn.Linear(d_embd, d_embd, bias= in_proj_bias)
+        self.v_proj = nn.Linear(d_embd, d_embd, bias= in_proj_bias)
+        
+        self.out_proj = nn.Linear(d_embd, d_embd, bias=out_proj_bias)
+        self.n_heads = n_head
+        self.d_head = d_embd // n_head
+    
+    def forward(self, x, y):
+        
+        # x latent
+        # y context
+        
+        input_shape = x.shape
+        batch_size, seq_len, d_embd = input_shape
+        
+        interim_shape = (batch_size, -1, self.n_heads, self.d_head) 
+        
+        #image patches 
+        q = self.q_proj(x)
+        
+        #text embedding
+        k = self.k_proj(y)
+        v = self.v_proj(y)
+        
+        # B, SQ, Dim -> # B, SQ, H, DIM/H  ----> # B, H, SQ, DIM/H
+        q = q.view(interim_shape).transpose(1,2)
+        k = k.view(interim_shape).transpose(1,2)
+        v = v.view(interim_shape).transpose(1,2)
+         
+        weight = q @ k.transpose(-1, -2)
+        weight /= math.sqrt(self.d_head)
+        
+        weight = F.softmax(weight, dim = -1)
+        
+        output = weight @ v
+        
+        # continious stores data in a continious block of memory
+        output = output.transpose(1,2).continious() 
+        
+        output = output.view(input_shape)
+        output = self.out_proj(output)
+        
+        return output
